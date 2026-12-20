@@ -31,7 +31,7 @@ export function AuthGate({ onSignedIn }: AuthGateProps) {
 
     setLoading(false);
     if (signInError) {
-      setError('Invalid partner credentials. Check your email and password.');
+      setError(`Login failed: ${signInError.message}`);
       return;
     }
     onSignedIn();
