@@ -79,17 +79,17 @@ export function LiveSellerView({
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[#13294B]">
-          Live Seller Tracker
+          Live Seller Payroll &amp; Tracker
         </h1>
         <p className="text-sm text-[#5B687C] mt-1">
-          {formatPeso(settings.live_seller_base_pay)}/shift (4–5 hrs) + {formatPeso(settings.live_seller_commission)} commission sa Delivered orders lang. Target: 12+ delivered/day.
+          Hiwalay sa OPEX expenses. {formatPeso(settings.live_seller_base_pay)}/shift (4–5 hrs) + {formatPeso(settings.live_seller_commission)} commission sa Delivered orders lang. Pag minarkahang Paid, automatic nang bawas sa Account 2!
         </p>
       </div>
 
-      {/* 3 Clean Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+      {/* 4 Clean Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="clean-card p-5">
-          <div className="text-xs font-medium text-[#5B687C]">Total Delivered Watches</div>
+          <div className="text-xs font-medium text-[#5B687C]">Total Delivered</div>
           <div className="text-2xl font-bold text-[#13294B] tabular-nums mt-2">
             {summary.totalDeliveredShifts} pcs
           </div>
@@ -97,15 +97,22 @@ export function LiveSellerView({
             {shifts.length} logged shift{shifts.length === 1 ? '' : 's'}
           </div>
         </div>
+        <div className="clean-card p-5">
+          <div className="text-xs font-medium text-[#5B687C]">Total Paid Payroll</div>
+          <div className="text-2xl font-bold text-[#13294B] tabular-nums mt-2">
+            {formatPeso(summary.paidLiveSellerPay)}
+          </div>
+          <div className="text-xs text-[#5B687C] mt-1">Nabawas sa Account 2</div>
+        </div>
         <div className="clean-card p-5 bg-[#FFFBEB]/60 border-[#FDE68A]">
           <div className="text-xs font-medium text-[#B45309]">Pending Payout</div>
           <div className="text-2xl font-bold text-[#B45309] tabular-nums mt-2">
             {formatPeso(summary.pendingLiveSellerPay)}
           </div>
-          <div className="text-xs text-[#7C4A15] mt-1">Kunin sa Account 2 (OPEX)</div>
+          <div className="text-xs text-[#7C4A15] mt-1">Hindi pa nababayaran</div>
         </div>
         <div className="clean-card p-5 bg-[#ECFDF5]/60 border-[#BBF7D0]">
-          <div className="text-xs font-medium text-[#0D7A57]">Est. Net Profit (After Pay)</div>
+          <div className="text-xs font-medium text-[#0D7A57]">Est. Net Profit</div>
           <div
             className={`text-2xl font-bold tabular-nums mt-2 ${
               summary.totalLiveSellerProfit >= 0 ? 'text-[#0D7A57]' : 'text-[#DC2626]'
@@ -113,7 +120,7 @@ export function LiveSellerView({
           >
             {formatPeso(summary.totalLiveSellerProfit)}
           </div>
-          <div className="text-xs text-[#2E6B56] mt-1">Kita matapos fees at pasahod</div>
+          <div className="text-xs text-[#2E6B56] mt-1">Kita after fees &amp; sahod</div>
         </div>
       </div>
 

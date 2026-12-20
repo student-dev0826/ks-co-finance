@@ -36,6 +36,7 @@ import {
   saveSettings,
   toggleSaleTransferred,
   toggleShiftPaid,
+  updateSale,
   updateSaleDate,
 } from '@/lib/store';
 import {
@@ -59,7 +60,7 @@ import { SettingsView } from './SettingsView';
 import { StocksView } from './StocksView';
 import { UtangView } from './UtangView';
 
-const EXCEL_TABS: {
+const NAV_TABS: {
   id: NavTab;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -177,251 +178,328 @@ export function FinanceApp() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] flex flex-col">
-      {/* Clean Top Header + 7 Excel-Style Feature Tabs */}
-      <header className="sticky top-0 z-30 bg-white border-b border-[#E3E8F0]">
-        <div className="max-w-[1060px] mx-auto px-4 sm:px-6">
-          {/* Top Brand Bar + Settings Button */}
-          <div className="h-14 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#13294B] text-white flex items-center justify-center">
-                <Watch className="w-4 h-4" />
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-base font-bold tracking-tight text-[#13294B]">
-                  KS. Co
-                </span>
-                <span className="text-xs text-[#5B687C] hidden sm:inline">
-                  Business Finance
-                </span>
-              </div>
+    <div className="min-h-screen bg-[#F5F7FA] flex flex-col lg:flex-row">
+      {/* DESKTOP: Clean Light Left Sidebar */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 bg-white border-r border-[#E3E8F0] z-30">
+        {/* Brand */}
+        <div className="px-5 py-5 border-b border-[#E3E8F0] flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-[#13294B] text-white flex items-center justify-center shrink-0">
+            <Watch className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-base font-bold tracking-tight text-[#13294B] leading-none">
+              KS. Co
             </div>
+            <div className="text-xs text-[#5B687C] mt-1">Business Finance</div>
+          </div>
+        </div>
 
-            <div className="flex items-center gap-2">
-              {isSupabaseConfigured ? (
-                <span className="text-xs font-medium text-[#0D7A57] bg-[#ECFDF5] border border-[#BBF7D0] px-2.5 py-1 rounded-full">
-                  Live Sync{userEmail ? ` (${userEmail.split('@')[0]})` : ''}
-                </span>
-              ) : (
-                <span className="text-xs font-medium text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] px-2.5 py-1 rounded-full">
-                  Local Preview
-                </span>
-              )}
-
+        {/* Vertical Tabs */}
+        <nav
+          aria-label="KS. Co Finance Navigation"
+          role="tablist"
+          aria-orientation="vertical"
+          className="flex-1 p-3 space-y-1 overflow-y-auto"
+        >
+          {NAV_TABS.map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
+            const label =
+              item.id === 'goal' ? data.settings.savings_goal_name : item.label;
+            return (
               <button
+                key={item.id}
+                role="tab"
+                aria-selected={active}
                 type="button"
-                onClick={() => setTab('settings')}
-                aria-label="Open settings"
-                className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors ${
-                  tab === 'settings'
-                    ? 'bg-[#13294B] text-white border-[#13294B]'
-                    : 'bg-[#F5F7FA] text-[#13294B] border-[#E3E8F0] hover:border-[#13294B]'
+                onClick={() => setTab(item.id)}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors min-h-[44px] ${
+                  active
+                    ? 'bg-[#13294B] text-white'
+                    : 'text-[#5B687C] hover:bg-[#F5F7FA] hover:text-[#13294B]'
                 }`}
               >
-                <Settings className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Settings</span>
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{label}</span>
               </button>
+            );
+          })}
+        </nav>
 
-              {isSupabaseConfigured && (
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  aria-label="Sign out"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B687C] hover:text-[#13294B] px-2.5 py-1.5 rounded-lg hover:bg-[#F5F7FA]"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
-              )}
+        {/* Bottom Utility: Settings + Sync Status + Sign Out */}
+        <div className="p-3 border-t border-[#E3E8F0] space-y-2">
+          <button
+            type="button"
+            onClick={() => setTab('settings')}
+            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors min-h-[42px] ${
+              tab === 'settings'
+                ? 'bg-[#13294B] text-white'
+                : 'text-[#5B687C] hover:bg-[#F5F7FA] hover:text-[#13294B]'
+            }`}
+          >
+            <Settings className="w-4 h-4 shrink-0" />
+            Settings
+          </button>
+
+          <div className="px-3.5 pt-2 flex items-center justify-between gap-2">
+            {isSupabaseConfigured ? (
+              <span className="text-[11px] font-medium text-[#0D7A57] truncate">
+                Live Sync{userEmail ? ` (${userEmail.split('@')[0]})` : ''}
+              </span>
+            ) : (
+              <span className="text-[11px] font-medium text-[#B45309]">
+                Local Preview
+              </span>
+            )}
+
+            {isSupabaseConfigured && (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                aria-label="Sign out"
+                title="Sign out"
+                className="p-1.5 text-[#5B687C] hover:text-[#DC2626] rounded-lg hover:bg-[#FEF2F2] transition-colors shrink-0"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      {/* MOBILE: Clean Compact Header + Horizontal Scroll Tabs */}
+      <header className="lg:hidden sticky top-0 z-30 bg-white border-b border-[#E3E8F0]">
+        <div className="px-4 h-13 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-[#13294B] text-white flex items-center justify-center">
+              <Watch className="w-4 h-4" />
             </div>
+            <span className="text-base font-bold text-[#13294B]">KS. Co</span>
           </div>
 
-          {/* 7 Excel-Style Feature Tabs */}
-          <nav
-            aria-label="KS. Co Finance Sheets"
-            role="tablist"
-            className="flex items-center gap-1 overflow-x-auto no-scrollbar -mb-px pt-1"
-          >
-            {EXCEL_TABS.map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.id;
-              const label =
-                item.id === 'goal' ? data.settings.savings_goal_name : item.label;
-              return (
-                <button
-                  key={item.id}
-                  role="tab"
-                  aria-selected={active}
-                  type="button"
-                  onClick={() => setTab(item.id)}
-                  className={`inline-flex items-center gap-2 whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 transition-colors shrink-0 min-h-[44px] ${
-                    active
-                      ? 'border-[#13294B] text-[#13294B] bg-[#F5F7FA]/70 rounded-t-lg'
-                      : 'border-transparent text-[#5B687C] hover:text-[#13294B] hover:bg-[#F5F7FA]/40 rounded-t-lg'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  {label}
-                </button>
-              );
-            })}
-          </nav>
+          <div className="flex items-center gap-2">
+            {isSupabaseConfigured ? (
+              <span className="text-[11px] font-medium text-[#0D7A57] bg-[#ECFDF5] border border-[#BBF7D0] px-2 py-0.5 rounded-full">
+                Live
+              </span>
+            ) : (
+              <span className="text-[11px] font-medium text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] px-2 py-0.5 rounded-full">
+                Local
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setTab('settings')}
+              aria-label="Open settings"
+              className={`p-2 rounded-lg ${
+                tab === 'settings'
+                  ? 'bg-[#13294B] text-white'
+                  : 'text-[#5B687C] hover:text-[#13294B]'
+              }`}
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+            {isSupabaseConfigured && (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                aria-label="Sign out"
+                className="p-2 text-[#5B687C] hover:text-[#DC2626]"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
+
+        <nav
+          aria-label="Mobile Finance Tabs"
+          className="flex items-center gap-1 overflow-x-auto no-scrollbar px-3 pb-0 -mb-px"
+        >
+          {NAV_TABS.map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
+            const label =
+              item.id === 'goal' ? data.settings.savings_goal_name : item.label;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2.5 text-xs font-semibold border-b-2 shrink-0 min-h-[42px] ${
+                  active
+                    ? 'border-[#13294B] text-[#13294B]'
+                    : 'border-transparent text-[#5B687C]'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {label}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-[1060px] mx-auto px-4 sm:px-6 py-7 sm:py-9">
-        {errorMsg && (
-          <div
-            role="alert"
-            className="mb-6 bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] px-4 py-3 rounded-xl flex items-start justify-between gap-3 text-sm"
-          >
-            <div>
-              <strong className="font-semibold block">Hindi ma-save sa database:</strong>
-              <span className="text-xs break-all">{errorMsg}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setErrorMsg('')}
-              className="text-xs font-semibold underline shrink-0"
+      <main className="flex-1 lg:pl-60">
+        <div className="w-full max-w-[1060px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9">
+          {errorMsg && (
+            <div
+              role="alert"
+              className="mb-6 bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] px-4 py-3 rounded-xl flex items-start justify-between gap-3 text-sm"
             >
-              Close
-            </button>
-          </div>
-        )}
-        {tab === 'overview' && (
-          <OverviewView
-            data={data}
-            onNavigate={setTab}
-            onReleasePayday={async (p1, p2, date, notes) => {
-              await runAction(
-                () =>
-                  addSalaryPayout({
-                    payout_date: date,
-                    partner_1_amount: p1,
-                    partner_2_amount: p2,
-                    notes,
-                  }),
-                'Kinsenas salary released!'
-              );
-            }}
-            onSaveBankGuide={async (updated: BusinessSettings) => {
-              await runAction(() => saveSettings(updated), 'Bank guide & notepad saved!');
-            }}
-          />
-        )}
+              <div>
+                <strong className="font-semibold block">Hindi ma-save sa database:</strong>
+                <span className="text-xs break-all">{errorMsg}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setErrorMsg('')}
+                className="text-xs font-semibold underline shrink-0"
+              >
+                Close
+              </button>
+            </div>
+          )}
 
-        {tab === 'closing' && (
-          <NightlyClosingView
-            settings={data.settings}
-            sales={data.sales}
-            currentAvgCost={stockSummary.currentAvgCost}
-            remainingStock={stockSummary.remainingQty}
-            onAddSale={async (sale: Omit<DailySale, 'id'>) => {
-              await runAction(() => addSale(sale), 'Sale saved with locked capital!');
-            }}
-            onUpdateSaleDate={async (id, newDate) => {
-              await runAction(() => updateSaleDate(id, newDate), `Moved entry to ${newDate}.`);
-            }}
-            onToggleTransferred={async (id, transferred) => {
-              await runAction(
-                () => toggleSaleTransferred(id, transferred),
-                transferred ? 'Marked as transferred.' : 'Marked as pending.'
-              );
-            }}
-            onDeleteSale={async (id) => {
-              await runAction(() => deleteSale(id), 'Sale deleted.');
-            }}
-          />
-        )}
+          {tab === 'overview' && (
+            <OverviewView
+              data={data}
+              onNavigate={setTab}
+              onReleasePayday={async (p1, p2, date, notes) => {
+                await runAction(
+                  () =>
+                    addSalaryPayout({
+                      payout_date: date,
+                      partner_1_amount: p1,
+                      partner_2_amount: p2,
+                      notes,
+                    }),
+                  'Kinsenas salary released!'
+                );
+              }}
+              onSaveBankGuide={async (updated: BusinessSettings) => {
+                await runAction(() => saveSettings(updated), 'Bank guide & notepad saved!');
+              }}
+            />
+          )}
 
-        {tab === 'stocks' && (
-          <StocksView
-            data={data}
-            onAddStock={async (entry: Omit<StockBatch, 'id'>) => {
-              await runAction(
-                () => addStockBatch(entry),
-                'Stock batch added! New avg cost ready for future sales.'
-              );
-            }}
-            onDeleteStock={async (id) => {
-              await runAction(() => deleteStockBatch(id), 'Stock batch deleted.');
-            }}
-            onAddAudit={async (entry: Omit<InventoryAudit, 'id'>) => {
-              await runAction(() => addAudit(entry), 'Sunday stock count saved!');
-            }}
-            onDeleteAudit={async (id) => {
-              await runAction(() => deleteAudit(id), 'Audit deleted.');
-            }}
-          />
-        )}
+          {tab === 'closing' && (
+            <NightlyClosingView
+              settings={data.settings}
+              sales={data.sales}
+              currentAvgCost={stockSummary.currentAvgCost}
+              remainingStock={stockSummary.remainingQty}
+              onAddSale={async (sale: Omit<DailySale, 'id'>) => {
+                await runAction(() => addSale(sale), 'Sale saved with locked capital!');
+              }}
+              onUpdateSale={async (id, updates) => {
+                await runAction(() => updateSale(id, updates), 'Sales log updated!');
+              }}
+              onUpdateSaleDate={async (id, newDate) => {
+                await runAction(() => updateSaleDate(id, newDate), `Moved entry to ${newDate}.`);
+              }}
+              onToggleTransferred={async (id, transferred) => {
+                await runAction(
+                  () => toggleSaleTransferred(id, transferred),
+                  transferred ? 'Marked as transferred.' : 'Marked as pending.'
+                );
+              }}
+              onDeleteSale={async (id) => {
+                await runAction(() => deleteSale(id), 'Sale deleted.');
+              }}
+            />
+          )}
 
-        {tab === 'utang' && (
-          <UtangView
-            data={data}
-            onAddUtang={async (entry: Omit<UtangEntry, 'id'>) => {
-              await runAction(() => addUtang(entry), 'Utang entry saved!');
-            }}
-            onDeleteUtang={async (id) => {
-              await runAction(() => deleteUtang(id), 'Entry deleted.');
-            }}
-          />
-        )}
+          {tab === 'stocks' && (
+            <StocksView
+              data={data}
+              onAddStock={async (entry: Omit<StockBatch, 'id'>) => {
+                await runAction(
+                  () => addStockBatch(entry),
+                  'Stock batch added! New avg cost ready for future sales.'
+                );
+              }}
+              onDeleteStock={async (id) => {
+                await runAction(() => deleteStockBatch(id), 'Stock batch deleted.');
+              }}
+              onAddAudit={async (entry: Omit<InventoryAudit, 'id'>) => {
+                await runAction(() => addAudit(entry), 'Sunday stock count saved!');
+              }}
+              onDeleteAudit={async (id) => {
+                await runAction(() => deleteAudit(id), 'Audit deleted.');
+              }}
+            />
+          )}
 
-        {tab === 'goal' && (
-          <GoalView
-            data={data}
-            onAddDeposit={async (entry: Omit<GoalDeposit, 'id'>) => {
-              await runAction(() => addGoalDeposit(entry), 'Extra deposit added to goal!');
-            }}
-            onDeleteDeposit={async (id) => {
-              await runAction(() => deleteGoalDeposit(id), 'Deposit deleted.');
-            }}
-          />
-        )}
+          {tab === 'utang' && (
+            <UtangView
+              data={data}
+              onAddUtang={async (entry: Omit<UtangEntry, 'id'>) => {
+                await runAction(() => addUtang(entry), 'Utang entry saved!');
+              }}
+              onDeleteUtang={async (id) => {
+                await runAction(() => deleteUtang(id), 'Entry deleted.');
+              }}
+            />
+          )}
 
-        {tab === 'opex' && (
-          <OpexView
-            data={data}
-            onAddOpex={async (entry: Omit<OpexExpense, 'id'>) => {
-              await runAction(() => addOpex(entry), 'OPEX expense added!');
-            }}
-            onDeleteOpex={async (id) => {
-              await runAction(() => deleteOpex(id), 'Expense deleted.');
-            }}
-          />
-        )}
+          {tab === 'goal' && (
+            <GoalView
+              data={data}
+              onAddDeposit={async (entry: Omit<GoalDeposit, 'id'>) => {
+                await runAction(() => addGoalDeposit(entry), 'Extra deposit added to goal!');
+              }}
+              onDeleteDeposit={async (id) => {
+                await runAction(() => deleteGoalDeposit(id), 'Deposit deleted.');
+              }}
+            />
+          )}
 
-        {tab === 'live' && (
-          <LiveSellerView
-            data={data}
-            onAddShift={async (entry: Omit<LiveSellerShift, 'id'>) => {
-              await runAction(() => addShift(entry), 'Live shift logged!');
-            }}
-            onTogglePaid={async (id, status) => {
-              await runAction(
-                () => toggleShiftPaid(id, status),
-                status === 'paid' ? 'Marked as paid.' : 'Marked as unpaid.'
-              );
-            }}
-            onDeleteShift={async (id) => {
-              await runAction(() => deleteShift(id), 'Shift deleted.');
-            }}
-          />
-        )}
+          {tab === 'opex' && (
+            <OpexView
+              data={data}
+              onAddOpex={async (entry: Omit<OpexExpense, 'id'>) => {
+                await runAction(() => addOpex(entry), 'OPEX expense added!');
+              }}
+              onDeleteOpex={async (id) => {
+                await runAction(() => deleteOpex(id), 'Expense deleted.');
+              }}
+            />
+          )}
 
-        {tab === 'settings' && (
-          <SettingsView
-            settings={data.settings}
-            onSaveSettings={async (s: BusinessSettings) => {
-              await runAction(() => saveSettings(s), 'Settings saved!');
-            }}
-            onResetLocal={(empty) => {
-              const fresh = resetLocalDemo(empty);
-              setData(fresh);
-              showToast(empty ? 'Cleared sample data!' : 'Sample data restored.');
-            }}
-          />
-        )}
+          {tab === 'live' && (
+            <LiveSellerView
+              data={data}
+              onAddShift={async (entry: Omit<LiveSellerShift, 'id'>) => {
+                await runAction(() => addShift(entry), 'Live shift logged!');
+              }}
+              onTogglePaid={async (id, status) => {
+                await runAction(
+                  () => toggleShiftPaid(id, status),
+                  status === 'paid' ? 'Marked as paid (deducted from Account 2).' : 'Marked as unpaid.'
+                );
+              }}
+              onDeleteShift={async (id) => {
+                await runAction(() => deleteShift(id), 'Shift deleted.');
+              }}
+            />
+          )}
+
+          {tab === 'settings' && (
+            <SettingsView
+              settings={data.settings}
+              onSaveSettings={async (s: BusinessSettings) => {
+                await runAction(() => saveSettings(s), 'Settings saved!');
+              }}
+              onResetLocal={(empty) => {
+                const fresh = resetLocalDemo(empty);
+                setData(fresh);
+                showToast(empty ? 'Cleared sample data!' : 'Sample data restored.');
+              }}
+            />
+          )}
+        </div>
       </main>
 
       {/* Clean Toast Feedback */}

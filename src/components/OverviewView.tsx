@@ -190,9 +190,20 @@ export function OverviewView({
             >
               {formatPeso(s.acct2OpexBalance)}
             </p>
-            <p className="text-xs text-[#5B687C] mt-3 tabular-nums">
-              Pumasok: {formatPeso(s.totalOpexFunded)} | Nagastos: {formatPeso(s.totalOpexSpent)}
-            </p>
+            <div className="text-xs text-[#5B687C] mt-3 space-y-1 tabular-nums">
+              <div className="flex justify-between">
+                <span>Pumasok ({formatPct(settings.opex_pct)})</span>
+                <span className="font-semibold text-[#0D7A57]">{formatPeso(s.totalOpexFunded)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Business OPEX</span>
+                <span className="font-medium text-[#13294B]">-{formatPeso(s.totalOpexSpent)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Live Seller Paid</span>
+                <span className="font-medium text-[#B45309]">-{formatPeso(s.paidLiveSellerPay)}</span>
+              </div>
+            </div>
           </div>
 
           {/* Account 3: Utang + Reserve + 500K Goal */}
@@ -227,10 +238,106 @@ export function OverviewView({
         </div>
       </section>
 
-      {/* SECTION 1.5: Sales & Profit Graph (Per Day / Per Week / Per Month) */}
+      {/* SECTION 1.5: Owner's Kinsenas Salary (Right below 3 Bank Accounts!) */}
+      <section aria-label="Owner Kinsenas Salary" className="clean-card p-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#4338CA] bg-[#EEF2FF] px-3 py-1 rounded-full">
+              <CalendarClock className="w-3.5 h-3.5" />
+              Sahod ng Owners ({kinsenas.periodLabel})
+            </div>
+            <div className="text-2xl font-bold text-[#13294B] tabular-nums pt-1">
+              {formatPeso(totalKinsenasPool)}{' '}
+              <span className="text-sm font-normal text-[#5B687C]">
+                naipon ({formatPct(settings.salary_pct)} ng profit)
+              </span>
+            </div>
+            <p className="text-xs text-[#5B687C]">
+              {kinsenas.isPaydayToday
+                ? `Kinsenas ngayon (${kinsenas.nextPaydayLabel})! Puwede na mag-release ng sahod.`
+                : `Next Kinsenas payday: ${kinsenas.nextPaydayLabel} (${kinsenas.daysLeft} day${kinsenas.daysLeft === 1 ? '' : 's'} left). Tuwing 15 at 30 lang ang kuhanan.`}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:min-w-[300px]">
+            <div className="bg-[#F5F7FA] border border-[#E3E8F0] rounded-lg p-3.5">
+              <div className="text-xs text-[#5B687C]">{settings.partner_1_name}</div>
+              <div className="text-lg font-bold text-[#4338CA] tabular-nums mt-1">
+                {formatPeso(s.partner1Available)}
+              </div>
+            </div>
+            <div className="bg-[#F5F7FA] border border-[#E3E8F0] rounded-lg p-3.5">
+              <div className="text-xs text-[#5B687C]">{settings.partner_2_name}</div>
+              <div className="text-lg font-bold text-[#4338CA] tabular-nums mt-1">
+                {formatPeso(s.partner2Available)}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {canRelease && (
+          <div className="mt-5 pt-4 border-t border-[#E3E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            {!confirmPayday ? (
+              <>
+                <span className="text-xs text-[#5B687C]">
+                  I-click lang ito tuwing 15 o 30 pagkatapos mong i-transfer ang sahod sa personal accounts n’yo.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setConfirmPayday(true)}
+                  className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg border border-[#4338CA] text-[#4338CA] hover:bg-[#4338CA] hover:text-white text-sm font-semibold min-h-[44px] transition-colors shrink-0"
+                >
+                  Release Kinsenas ({kinsenas.nextPaydayLabel})
+                </button>
+              </>
+            ) : (
+              <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#EEF2FF] border border-[#C7D2FE] px-4 py-3 rounded-lg">
+                <span className="text-sm text-[#312E81] font-medium">
+                  Release {formatPeso(s.partner1Available)} kay {settings.partner_1_name} at {formatPeso(s.partner2Available)} kay {settings.partner_2_name}?
+                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={releasing}
+                    onClick={handleReleaseKinsenas}
+                    className="px-4 py-2 rounded-lg bg-[#4338CA] text-white text-xs font-semibold hover:bg-[#3730A3]"
+                  >
+                    {releasing ? 'Releasing...' : 'Yes, Release'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmPayday(false)}
+                    className="px-3 py-2 rounded-lg bg-white border border-[#CFD8E3] text-xs font-medium text-[#5B687C]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {payouts.length > 0 && (
+          <div className="mt-4 pt-4 border-t border-[#E3E8F0] space-y-1">
+            <div className="text-xs font-medium text-[#5B687C] mb-1.5">Recent Kinsenas Releases</div>
+            {payouts.slice(0, 3).map((p) => (
+              <div key={p.id} className="flex justify-between text-xs text-[#13294B] tabular-nums">
+                <span>
+                  {p.payout_date} ({p.notes || 'Kinsenas'})
+                </span>
+                <span className="font-semibold">
+                  {formatPeso(p.partner_1_amount + p.partner_2_amount)} total
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* SECTION 2: Sales & Profit Graph (Per Day / Per Week / Per Month) */}
       <SalesChart sales={data.sales} settings={settings} />
 
-      {/* SECTION 2: Bank Accounts Guide & Partner Notepad */}
+      {/* SECTION 3: Bank Accounts Guide & Partner Notepad */}
       <section aria-label="Bank accounts guide and notepad" className="clean-card p-6">
         <div className="flex items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2">
@@ -385,102 +492,6 @@ export function OverviewView({
               </button>
             </div>
           </form>
-        )}
-      </section>
-
-      {/* SECTION 3: Kinsenas Salary (15 & 30) */}
-      <section aria-label="Owner Kinsenas Salary" className="clean-card p-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#4338CA] bg-[#EEF2FF] px-3 py-1 rounded-full">
-              <CalendarClock className="w-3.5 h-3.5" />
-              Sahod ng Owners ({kinsenas.periodLabel})
-            </div>
-            <div className="text-2xl font-bold text-[#13294B] tabular-nums pt-1">
-              {formatPeso(totalKinsenasPool)}{' '}
-              <span className="text-sm font-normal text-[#5B687C]">
-                naipon ({formatPct(settings.salary_pct)} ng profit)
-              </span>
-            </div>
-            <p className="text-xs text-[#5B687C]">
-              {kinsenas.isPaydayToday
-                ? `Kinsenas ngayon (${kinsenas.nextPaydayLabel})! Puwede na mag-release ng sahod.`
-                : `Next Kinsenas payday: ${kinsenas.nextPaydayLabel} (${kinsenas.daysLeft} day${kinsenas.daysLeft === 1 ? '' : 's'} left). Tuwing 15 at 30 lang ang kuhanan.`}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:min-w-[300px]">
-            <div className="bg-[#F5F7FA] border border-[#E3E8F0] rounded-lg p-3.5">
-              <div className="text-xs text-[#5B687C]">{settings.partner_1_name}</div>
-              <div className="text-lg font-bold text-[#4338CA] tabular-nums mt-1">
-                {formatPeso(s.partner1Available)}
-              </div>
-            </div>
-            <div className="bg-[#F5F7FA] border border-[#E3E8F0] rounded-lg p-3.5">
-              <div className="text-xs text-[#5B687C]">{settings.partner_2_name}</div>
-              <div className="text-lg font-bold text-[#4338CA] tabular-nums mt-1">
-                {formatPeso(s.partner2Available)}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {canRelease && (
-          <div className="mt-5 pt-4 border-t border-[#E3E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            {!confirmPayday ? (
-              <>
-                <span className="text-xs text-[#5B687C]">
-                  I-click lang ito tuwing 15 o 30 pagkatapos mong i-transfer ang sahod sa personal accounts n’yo.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setConfirmPayday(true)}
-                  className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg border border-[#4338CA] text-[#4338CA] hover:bg-[#4338CA] hover:text-white text-sm font-semibold min-h-[44px] transition-colors shrink-0"
-                >
-                  Release Kinsenas ({kinsenas.nextPaydayLabel})
-                </button>
-              </>
-            ) : (
-              <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#EEF2FF] border border-[#C7D2FE] px-4 py-3 rounded-lg">
-                <span className="text-sm text-[#312E81] font-medium">
-                  Release {formatPeso(s.partner1Available)} kay {settings.partner_1_name} at {formatPeso(s.partner2Available)} kay {settings.partner_2_name}?
-                </span>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    disabled={releasing}
-                    onClick={handleReleaseKinsenas}
-                    className="px-4 py-2 rounded-lg bg-[#4338CA] text-white text-xs font-semibold hover:bg-[#3730A3]"
-                  >
-                    {releasing ? 'Releasing...' : 'Yes, Release'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmPayday(false)}
-                    className="px-3 py-2 rounded-lg bg-white border border-[#CFD8E3] text-xs font-medium text-[#5B687C]"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {payouts.length > 0 && (
-          <div className="mt-4 pt-4 border-t border-[#E3E8F0] space-y-1">
-            <div className="text-xs font-medium text-[#5B687C] mb-1.5">Recent Kinsenas Releases</div>
-            {payouts.slice(0, 3).map((p) => (
-              <div key={p.id} className="flex justify-between text-xs text-[#13294B] tabular-nums">
-                <span>
-                  {p.payout_date} ({p.notes || 'Kinsenas'})
-                </span>
-                <span className="font-semibold">
-                  {formatPeso(p.partner_1_amount + p.partner_2_amount)} total
-                </span>
-              </div>
-            ))}
-          </div>
         )}
       </section>
 

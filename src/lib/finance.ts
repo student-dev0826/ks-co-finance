@@ -182,7 +182,23 @@ export function computeDashboardSummary(data: LedgerData) {
   }
 
   const totalOpexSpent = opex.reduce((sum, e) => sum + e.amount, 0);
-  const acct2OpexBalance = totalOpexFunded - totalOpexSpent;
+
+  let totalDeliveredShifts = 0;
+  let totalLiveSellerPay = 0;
+  let paidLiveSellerPay = 0;
+  let totalLiveSellerProfit = 0;
+  let pendingLiveSellerPay = 0;
+  for (const sh of shifts) {
+    const m = computeShiftMetrics(sh, settings, stockSummary.currentAvgCost);
+    totalDeliveredShifts += sh.delivered_qty;
+    totalLiveSellerPay += m.totalPay;
+    totalLiveSellerProfit += m.estNetProfitAfterPay;
+    if (sh.payout_status === 'paid') paidLiveSellerPay += m.totalPay;
+    else pendingLiveSellerPay += m.totalPay;
+  }
+
+  // Account 2 pays both Business OPEX and Live Seller Payroll (tracked separately!)
+  const acct2OpexBalance = totalOpexFunded - totalOpexSpent - paidLiveSellerPay;
 
   const monthlyUtangPaid = utang
     .filter((u) => u.utang_type === 'monthly_3500')
@@ -221,18 +237,6 @@ export function computeDashboardSummary(data: LedgerData) {
   const partner1Available = totalPartner1Accrued - partner1PaidOut;
   const partner2Available = totalPartner2Accrued - partner2PaidOut;
 
-  let totalDeliveredShifts = 0;
-  let totalLiveSellerPay = 0;
-  let totalLiveSellerProfit = 0;
-  let pendingLiveSellerPay = 0;
-  for (const sh of shifts) {
-    const m = computeShiftMetrics(sh, settings, stockSummary.currentAvgCost);
-    totalDeliveredShifts += sh.delivered_qty;
-    totalLiveSellerPay += m.totalPay;
-    totalLiveSellerProfit += m.estNetProfitAfterPay;
-    if (sh.payout_status === 'pending') pendingLiveSellerPay += m.totalPay;
-  }
-
   return {
     stockSummary,
     totalQty,
@@ -244,6 +248,7 @@ export function computeDashboardSummary(data: LedgerData) {
     totalUtangFunded,
     totalOpexFunded,
     totalOpexSpent,
+    paidLiveSellerPay,
     acct2OpexBalance,
     acct3UtangCash,
     acct3Reserve,

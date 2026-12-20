@@ -154,3 +154,8 @@ create policy "Partners full access: opex_expenses" on public.opex_expenses for 
 create policy "Partners full access: live_seller_shifts" on public.live_seller_shifts for all to authenticated using (true) with check (true);
 create policy "Partners full access: inventory_audits" on public.inventory_audits for all to authenticated using (true) with check (true);
 create policy "Partners full access: salary_payouts" on public.salary_payouts for all to authenticated using (true) with check (true);
+
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;

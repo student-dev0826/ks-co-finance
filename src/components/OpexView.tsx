@@ -6,12 +6,12 @@ import { LedgerData, OpexExpense } from '@/lib/types';
 import { ConfirmDeleteButton } from './ConfirmDeleteButton';
 
 const CATEGORIES = [
-  'Live Seller Pay',
   'Packaging & Boxes',
   'Ads & Boost',
   'Internet & Utilities',
   'Shipping & Waybills',
   'Business Supplies',
+  'RTS / Return Fees',
   'Other OPEX',
 ];
 
@@ -55,25 +55,31 @@ export function OpexView({ data, onAddOpex, onDeleteOpex }: OpexViewProps) {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[#13294B]">
-          OPEX (Account 2 Expenses)
+          OPEX (Business Expenses)
         </h1>
         <p className="text-sm text-[#5B687C] mt-1">
-          Lahat ng gastos ng negosyo ay dito binabawas. Bawal isama ang personal na gastos.
+          Gastos lang ng negosyo dito (boxes, bubble wrap, ads, internet, RTS fees). Hiwalay ang pasahod sa Live Seller — nasa <strong>Live Seller</strong> tab iyon!
         </p>
       </div>
 
-      {/* 3 Clean Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+      {/* 4 Clean Separated Metrics */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="clean-card p-5">
-          <div className="text-xs font-medium text-[#5B687C]">Pumasok sa OPEX</div>
+          <div className="text-xs font-medium text-[#5B687C]">Pumasok sa Account 2</div>
           <div className="text-2xl font-bold text-[#0D7A57] tabular-nums mt-2">
             {formatPeso(s.totalOpexFunded)}
           </div>
         </div>
         <div className="clean-card p-5">
-          <div className="text-xs font-medium text-[#5B687C]">Total Nagastos</div>
-          <div className="text-2xl font-bold text-[#B45309] tabular-nums mt-2">
+          <div className="text-xs font-medium text-[#5B687C]">Business OPEX Spent</div>
+          <div className="text-2xl font-bold text-[#13294B] tabular-nums mt-2">
             {formatPeso(s.totalOpexSpent)}
+          </div>
+        </div>
+        <div className="clean-card p-5 bg-[#FFFBEB]/60 border-[#FDE68A]">
+          <div className="text-xs font-medium text-[#B45309]">Live Seller Paid (Hiwalay)</div>
+          <div className="text-2xl font-bold text-[#B45309] tabular-nums mt-2">
+            {formatPeso(s.paidLiveSellerPay)}
           </div>
         </div>
         <div className="clean-card p-5">

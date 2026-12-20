@@ -401,6 +401,21 @@ export async function addSale(entry: Omit<DailySale, 'id'>): Promise<DailySale> 
   return { ...entry, id: data.id, created_at: data.created_at };
 }
 
+export async function updateSale(
+  id: string,
+  updates: Omit<DailySale, 'id' | 'created_at'>
+): Promise<void> {
+  const sb = getSupabaseClient();
+  if (!isSupabaseConfigured || !sb) {
+    const data = readLocal();
+    data.sales = data.sales.map((s) => (s.id === id ? { ...s, ...updates } : s));
+    writeLocal(data);
+    return;
+  }
+  const { error } = await sb.from('daily_sales').update(updates).eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
 export async function updateSaleDate(id: string, sale_date: string): Promise<void> {
   const sb = getSupabaseClient();
   if (!isSupabaseConfigured || !sb) {
