@@ -4,14 +4,22 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
+  Download,
   Eye,
   Lock,
   Pencil,
   Plus,
+  Printer,
   Send,
   Trash2,
   X,
 } from 'lucide-react';
+import {
+  exportBatchToExcel,
+  exportSalesLogToExcel,
+  printBatchDetails,
+  printSalesLog,
+} from '@/lib/exportSales';
 import {
   computeSaleSplit,
   formatPct,
@@ -1090,9 +1098,9 @@ export function NightlyClosingView({
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <label htmlFor="filter-date" className="text-xs font-medium text-[#5B687C]">
-              Filter session:
+              Filter:
             </label>
             <select
               id="filter-date"
@@ -1107,6 +1115,39 @@ export function NightlyClosingView({
                 </option>
               ))}
             </select>
+
+            {filteredSales.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportSalesLogToExcel(
+                      filteredSales,
+                      settings,
+                      filterDate === 'all' ? 'All_Dates' : filterDate
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg border border-[#BBF7D0] bg-[#ECFDF5] hover:bg-[#D1FAE5] text-[#0D7A57] transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Export Excel
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    printSalesLog(
+                      filteredSales,
+                      settings,
+                      filterDate === 'all' ? 'All Dates' : filterDate
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg border border-[#CFD8E3] bg-white hover:border-[#13294B] text-[#13294B] transition-colors"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Print / PDF
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -1435,19 +1476,37 @@ export function NightlyClosingView({
                 </div>
               </div>
 
-              <div className="px-6 py-3.5 border-t border-[#E3E8F0] bg-[#F5F7FA] flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => openEditSaleModal(viewingSale)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2.5 rounded-lg border border-[#13294B] text-[#13294B] hover:bg-[#13294B] hover:text-white transition-colors"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  Edit this Batch
-                </button>
+              <div className="px-6 py-3.5 border-t border-[#E3E8F0] bg-[#F5F7FA] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEditSaleModal(viewingSale)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-lg border border-[#13294B] text-[#13294B] hover:bg-[#13294B] hover:text-white transition-colors"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    Edit Batch
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportBatchToExcel(viewingSale, modalItems, settings)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-lg border border-[#BBF7D0] bg-[#ECFDF5] hover:bg-[#D1FAE5] text-[#0D7A57] transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Export Excel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => printBatchDetails(viewingSale, modalItems, settings)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-lg border border-[#CFD8E3] bg-white hover:border-[#13294B] text-[#13294B] transition-colors"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    Print / PDF
+                  </button>
+                </div>
                 <button
                   type="button"
                   onClick={() => setViewingSale(null)}
-                  className="bg-[#13294B] hover:bg-[#1E3B68] text-white text-xs font-semibold px-5 py-2.5 rounded-lg"
+                  className="bg-[#13294B] hover:bg-[#1E3B68] text-white text-xs font-semibold px-5 py-2 rounded-lg"
                 >
                   Close
                 </button>
