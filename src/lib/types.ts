@@ -128,6 +128,23 @@ export interface SalaryPayout {
   created_at?: string;
 }
 
+export type DistributionMethod = 'proportional' | 'puhunan_first';
+
+export interface CashDistribution {
+  id: string;
+  dist_date: string;
+  amount: number;
+  method: DistributionMethod;
+  puhunan_amount: number;
+  opex_amount: number;
+  utang_amount: number;
+  reserve_amount: number;
+  goal_amount: number;
+  salary_amount: number;
+  notes: string;
+  created_at?: string;
+}
+
 export interface LedgerData {
   settings: BusinessSettings;
   stocks: StockBatch[];
@@ -138,6 +155,7 @@ export interface LedgerData {
   shifts: LiveSellerShift[];
   audits: InventoryAudit[];
   payouts: SalaryPayout[];
+  distributions: CashDistribution[];
 }
 
 export const DEFAULT_SETTINGS: BusinessSettings = {

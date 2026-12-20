@@ -17,6 +17,7 @@ import { computeStockSummary } from '@/lib/finance';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import {
   addAudit,
+  addCashDistribution,
   addGoalDeposit,
   addOpex,
   addSalaryPayout,
@@ -25,6 +26,7 @@ import {
   addStockBatch,
   addUtang,
   deleteAudit,
+  deleteCashDistribution,
   deleteGoalDeposit,
   deleteOpex,
   deleteSale,
@@ -41,6 +43,7 @@ import {
 } from '@/lib/store';
 import {
   BusinessSettings,
+  CashDistribution,
   DailySale,
   GoalDeposit,
   InventoryAudit,
@@ -380,6 +383,18 @@ export function FinanceApp() {
               }}
               onSaveBankGuide={async (updated: BusinessSettings) => {
                 await runAction(() => saveSettings(updated), 'Bank guide & notepad saved!');
+              }}
+              onAddDistribution={async (entry: Omit<CashDistribution, 'id'>) => {
+                await runAction(
+                  () => addCashDistribution(entry),
+                  'Cash distributed! Pending balances updated.'
+                );
+              }}
+              onDeleteDistribution={async (id) => {
+                await runAction(
+                  () => deleteCashDistribution(id),
+                  'Distribution undone. Returned to Pending.'
+                );
               }}
             />
           )}

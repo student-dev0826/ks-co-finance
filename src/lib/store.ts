@@ -1,6 +1,7 @@
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import {
   BusinessSettings,
+  CashDistribution,
   DailySale,
   DEFAULT_SETTINGS,
   GoalDeposit,
@@ -146,6 +147,7 @@ export function createSampleData(): LedgerData {
       },
     ],
     payouts: [],
+    distributions: [],
   };
 }
 
@@ -160,6 +162,7 @@ export function createEmptyData(): LedgerData {
     shifts: [],
     audits: [],
     payouts: [],
+    distributions: [],
   };
 }
 
@@ -183,6 +186,7 @@ function readLocal(): LedgerData {
       shifts: parsed.shifts || [],
       audits: parsed.audits || [],
       payouts: parsed.payouts || [],
+      distributions: parsed.distributions || [],
     };
   } catch {
     return createSampleData();
@@ -222,6 +226,7 @@ export async function loadLedger(): Promise<LedgerData> {
     shiftsRes,
     auditsRes,
     payoutsRes,
+    distRes,
   ] = await Promise.all([
     sb.from('business_settings').select('*').eq('id', 1).maybeSingle(),
     sb.from('stock_batches').select('*').order('batch_date', { ascending: false }).order('created_at', { ascending: false }),
@@ -232,6 +237,7 @@ export async function loadLedger(): Promise<LedgerData> {
     sb.from('live_seller_shifts').select('*').order('shift_date', { ascending: false }).order('created_at', { ascending: false }),
     sb.from('inventory_audits').select('*').order('audit_date', { ascending: false }).order('created_at', { ascending: false }),
     sb.from('salary_payouts').select('*').order('payout_date', { ascending: false }).order('created_at', { ascending: false }),
+    sb.from('cash_distributions').select('*').order('dist_date', { ascending: false }).order('created_at', { ascending: false }),
   ]);
 
   const rawSet = setRes.data;
@@ -341,6 +347,20 @@ export async function loadLedger(): Promise<LedgerData> {
       payout_date: r.payout_date,
       partner_1_amount: num(r.partner_1_amount),
       partner_2_amount: num(r.partner_2_amount),
+      notes: r.notes || '',
+      created_at: r.created_at,
+    })),
+    distributions: (distRes.data || []).map((r) => ({
+      id: r.id,
+      dist_date: r.dist_date,
+      amount: num(r.amount),
+      method: r.method === 'puhunan_first' ? 'puhunan_first' : 'proportional',
+      puhunan_amount: num(r.puhunan_amount),
+      opex_amount: num(r.opex_amount),
+      utang_amount: num(r.utang_amount),
+      reserve_amount: num(r.reserve_amount),
+      goal_amount: num(r.goal_amount),
+      salary_amount: num(r.salary_amount),
       notes: r.notes || '',
       created_at: r.created_at,
     })),
@@ -660,6 +680,39 @@ export async function addSalaryPayout(entry: Omit<SalaryPayout, 'id'>): Promise<
   const { data, error } = await sb.from('salary_payouts').insert(entry).select().single();
   if (error) throw new Error(error.message);
   return { ...entry, id: data.id };
+}
+
+// --- Cash Distributions (Partial Remittances) ---
+export async function addCashDistribution(
+  entry: Omit<CashDistribution, 'id'>
+): Promise<CashDistribution> {
+  const sb = getSupabaseClient();
+  if (!isSupabaseConfigured || !sb) {
+    const data = readLocal();
+    const row: CashDistribution = { ...entry, id: genId() };
+    data.distributions = [row, ...data.distributions];
+    writeLocal(data);
+    return row;
+  }
+  const { data, error } = await sb
+    .from('cash_distributions')
+    .insert(entry)
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  return { ...entry, id: data.id, created_at: data.created_at };
+}
+
+export async function deleteCashDistribution(id: string): Promise<void> {
+  const sb = getSupabaseClient();
+  if (!isSupabaseConfigured || !sb) {
+    const data = readLocal();
+    data.distributions = data.distributions.filter((d) => d.id !== id);
+    writeLocal(data);
+    return;
+  }
+  const { error } = await sb.from('cash_distributions').delete().eq('id', id);
+  if (error) throw new Error(error.message);
 }
 
 // --- Settings & Bank Notepad ---

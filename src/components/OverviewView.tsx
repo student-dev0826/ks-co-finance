@@ -18,7 +18,8 @@ import {
   getKinsenasInfo,
   todayISO,
 } from '@/lib/finance';
-import { BusinessSettings, LedgerData, PaymentMethod } from '@/lib/types';
+import { BusinessSettings, CashDistribution, LedgerData, PaymentMethod } from '@/lib/types';
+import { DistributeCashCard } from './DistributeCashCard';
 import { SalesChart } from './SalesChart';
 
 export type NavTab =
@@ -36,6 +37,8 @@ interface OverviewViewProps {
   onNavigate: (tab: NavTab) => void;
   onReleasePayday: (p1: number, p2: number, date: string, notes: string) => Promise<void>;
   onSaveBankGuide: (s: BusinessSettings) => Promise<void>;
+  onAddDistribution: (entry: Omit<CashDistribution, 'id'>) => Promise<void>;
+  onDeleteDistribution: (id: string) => Promise<void>;
 }
 
 const PAY_METHODS: PaymentMethod[] = ['Cash', 'GCash', 'COD', 'Bank'];
@@ -45,6 +48,8 @@ export function OverviewView({
   onNavigate,
   onReleasePayday,
   onSaveBankGuide,
+  onAddDistribution,
+  onDeleteDistribution,
 }: OverviewViewProps) {
   const s = computeDashboardSummary(data);
   const { settings, payouts } = data;
@@ -142,12 +147,17 @@ export function OverviewView({
         </div>
       )}
 
-      {/* SECTION 1: Your 3 Bank Accounts */}
+      {/* SECTION 1: Your 3 Bank Accounts (BIG = Pending to Distribute, Sub = Already Deposited in Bank) */}
       <section aria-label="Three business bank accounts" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[#5B687C]">
-            Your 3 Bank Accounts
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-[#5B687C]">
+              Pending to Distribute (3 Bank Accounts)
+            </h2>
+            <span className="text-xs font-bold text-[#13294B] bg-white border border-[#E3E8F0] px-2.5 py-0.5 rounded-full tabular-nums">
+              Total Pending: {formatPeso(s.totalPendingToDistribute)}
+            </span>
+          </div>
           <span className="text-xs text-[#5B687C] tabular-nums">
             Current Avg Cost: <strong className="text-[#13294B]">{formatPeso(s.stockSummary.currentAvgCost)}/relo</strong> ({s.stockSummary.remainingQty} pcs left)
           </span>
@@ -162,15 +172,22 @@ export function OverviewView({
               </span>
               <span className="inline-flex items-center gap-1 text-xs font-medium text-[#0D7A57] bg-white px-2.5 py-1 rounded-full border border-[#BBF7D0] shrink-0">
                 <Lock className="w-3 h-3" />
-                Locked
+                Pending
               </span>
             </div>
             <p className="text-3xl font-bold text-[#0D7A57] tabular-nums mt-4">
-              {formatPeso(s.acct1Puhunan)}
+              {formatPeso(s.pendingPuhunan)}
             </p>
-            <p className="text-xs text-[#2E6B56] mt-3 leading-relaxed">
-              {settings.bank_1_note}
-            </p>
+            <div className="text-xs text-[#2E6B56] mt-3 space-y-1 tabular-nums">
+              <div className="flex justify-between">
+                <span>Already in Bank</span>
+                <span className="font-semibold">{formatPeso(s.puhunanDistributed)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Lifetime Capital</span>
+                <span>{formatPeso(s.acct1Puhunan)}</span>
+              </div>
+            </div>
           </div>
 
           {/* Account 2: OPEX */}
@@ -180,28 +197,32 @@ export function OverviewView({
                 {settings.bank_2_name}
               </span>
               <span className="text-xs font-medium text-[#5B687C] tabular-nums shrink-0">
-                {formatPct(settings.opex_pct)} profit
+                Pending ({formatPct(settings.opex_pct)})
               </span>
             </div>
-            <p
-              className={`text-3xl font-bold tabular-nums mt-4 ${
-                s.acct2OpexBalance < 0 ? 'text-[#DC2626]' : 'text-[#13294B]'
-              }`}
-            >
-              {formatPeso(s.acct2OpexBalance)}
+            <p className="text-3xl font-bold text-[#13294B] tabular-nums mt-4">
+              {formatPeso(s.pendingOpex)}
             </p>
             <div className="text-xs text-[#5B687C] mt-3 space-y-1 tabular-nums">
               <div className="flex justify-between">
-                <span>Pumasok ({formatPct(settings.opex_pct)})</span>
-                <span className="font-semibold text-[#0D7A57]">{formatPeso(s.totalOpexFunded)}</span>
+                <span>Already in Bank</span>
+                <span className="font-semibold text-[#0D7A57]">{formatPeso(s.opexDistributed)}</span>
               </div>
               <div className="flex justify-between">
-                <span>Business OPEX</span>
-                <span className="font-medium text-[#13294B]">-{formatPeso(s.totalOpexSpent)}</span>
+                <span>OPEX + Live Seller Paid</span>
+                <span className="font-medium text-[#B45309]">
+                  -{formatPeso(s.totalOpexSpent + s.paidLiveSellerPay)}
+                </span>
               </div>
               <div className="flex justify-between">
-                <span>Live Seller Paid</span>
-                <span className="font-medium text-[#B45309]">-{formatPeso(s.paidLiveSellerPay)}</span>
+                <span>Net Account 2 Balance</span>
+                <span
+                  className={`font-semibold ${
+                    s.acct2OpexBalance < 0 ? 'text-[#DC2626]' : 'text-[#13294B]'
+                  }`}
+                >
+                  {formatPeso(s.acct2OpexBalance)}
+                </span>
               </div>
             </div>
           </div>
@@ -214,24 +235,28 @@ export function OverviewView({
               </span>
               <span className="inline-flex items-center gap-1 text-xs font-medium text-[#B45309] bg-white px-2.5 py-1 rounded-full border border-[#FDE68A] shrink-0">
                 <Lock className="w-3 h-3" />
-                3 Stashes
+                Pending
               </span>
             </div>
             <p className="text-3xl font-bold text-[#13294B] tabular-nums mt-4">
-              {formatPeso(s.acct3TotalCash)}
+              {formatPeso(s.pendingAcct3)}
             </p>
             <div className="text-xs text-[#7C4A15] mt-3 space-y-1 tabular-nums">
               <div className="flex justify-between">
-                <span>Utang cash ({formatPct(settings.utang_pct)})</span>
-                <span className="font-semibold">{formatPeso(s.acct3UtangCash)}</span>
+                <span>Pending Utang ({formatPct(settings.utang_pct)})</span>
+                <span className="font-semibold">{formatPeso(s.pendingUtang)}</span>
               </div>
               <div className="flex justify-between">
-                <span>Reserve ({formatPct(settings.reserve_pct)})</span>
-                <span className="font-semibold text-[#0D7A57]">{formatPeso(s.acct3Reserve)}</span>
+                <span>Pending Reserve ({formatPct(settings.reserve_pct)})</span>
+                <span className="font-semibold text-[#0D7A57]">{formatPeso(s.pendingReserve)}</span>
               </div>
               <div className="flex justify-between">
-                <span>{settings.savings_goal_name} ({formatPct(settings.goal_pct)})</span>
-                <span className="font-semibold text-[#4338CA]">{formatPeso(s.goalTotalSaved)}</span>
+                <span>Pending {settings.savings_goal_name}</span>
+                <span className="font-semibold text-[#4338CA]">{formatPeso(s.pendingGoal)}</span>
+              </div>
+              <div className="flex justify-between pt-1 border-t border-[#FDE68A]">
+                <span>Already in Bank</span>
+                <span className="font-bold text-[#13294B]">{formatPeso(s.acct3Deposited)}</span>
               </div>
             </div>
           </div>
@@ -249,7 +274,7 @@ export function OverviewView({
             <div className="text-2xl font-bold text-[#13294B] tabular-nums pt-1">
               {formatPeso(totalKinsenasPool)}{' '}
               <span className="text-sm font-normal text-[#5B687C]">
-                naipon ({formatPct(settings.salary_pct)} ng profit)
+                naipon (Pending transfer: {formatPeso(s.pendingSalary)} | Set aside: {formatPeso(s.salaryDistributed)})
               </span>
             </div>
             <p className="text-xs text-[#5B687C]">
@@ -333,6 +358,15 @@ export function OverviewView({
           </div>
         )}
       </section>
+
+      {/* SECTION 1.8: Distribute Cash Now (Partial Remittance Calculator & Tracker) */}
+      <DistributeCashCard
+        settings={settings}
+        pending={s.pendingBuckets}
+        distributions={data.distributions}
+        onAddDistribution={onAddDistribution}
+        onDeleteDistribution={onDeleteDistribution}
+      />
 
       {/* SECTION 2: Sales & Profit Graph (Per Day / Per Week / Per Month) */}
       <SalesChart sales={data.sales} settings={settings} />

@@ -132,6 +132,22 @@ create table if not exists public.salary_payouts (
   created_at timestamptz not null default now()
 );
 
+-- 10. Cash Distributions / Partial Remittances
+create table if not exists public.cash_distributions (
+  id uuid primary key default gen_random_uuid(),
+  dist_date date not null default current_date,
+  amount numeric(12,2) not null check (amount > 0),
+  method text not null default 'proportional' check (method in ('proportional', 'puhunan_first')),
+  puhunan_amount numeric(12,2) not null default 0,
+  opex_amount numeric(12,2) not null default 0,
+  utang_amount numeric(12,2) not null default 0,
+  reserve_amount numeric(12,2) not null default 0,
+  goal_amount numeric(12,2) not null default 0,
+  salary_amount numeric(12,2) not null default 0,
+  notes text not null default '',
+  created_at timestamptz not null default now()
+);
+
 -- ============================================================
 -- ROW LEVEL SECURITY (Private to logged-in KS. Co partners only)
 -- ============================================================
@@ -144,6 +160,7 @@ alter table public.opex_expenses enable row level security;
 alter table public.live_seller_shifts enable row level security;
 alter table public.inventory_audits enable row level security;
 alter table public.salary_payouts enable row level security;
+alter table public.cash_distributions enable row level security;
 
 create policy "Partners full access: settings" on public.business_settings for all to authenticated using (true) with check (true);
 create policy "Partners full access: stock_batches" on public.stock_batches for all to authenticated using (true) with check (true);
@@ -154,6 +171,7 @@ create policy "Partners full access: opex_expenses" on public.opex_expenses for 
 create policy "Partners full access: live_seller_shifts" on public.live_seller_shifts for all to authenticated using (true) with check (true);
 create policy "Partners full access: inventory_audits" on public.inventory_audits for all to authenticated using (true) with check (true);
 create policy "Partners full access: salary_payouts" on public.salary_payouts for all to authenticated using (true) with check (true);
+create policy "Partners full access: cash_distributions" on public.cash_distributions for all to authenticated using (true) with check (true);
 
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;

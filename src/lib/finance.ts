@@ -1,6 +1,7 @@
 import {
   BusinessSettings,
   DailySale,
+  DistributionMethod,
   LedgerData,
   LiveSellerShift,
   PaymentMethod,
@@ -136,8 +137,106 @@ export function computeShiftMetrics(
   };
 }
 
+export interface PendingBuckets {
+  puhunan: number;
+  opex: number;
+  utang: number;
+  reserve: number;
+  goal: number;
+  salary: number;
+  total: number;
+}
+
+export interface DistributionPlan {
+  effectiveAmount: number;
+  puhunan_amount: number;
+  opex_amount: number;
+  utang_amount: number;
+  reserve_amount: number;
+  goal_amount: number;
+  salary_amount: number;
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+export function computeCashDistributionPlan(
+  inputAmount: number,
+  pending: PendingBuckets,
+  method: DistributionMethod
+): DistributionPlan {
+  const effectiveAmount = round2(Math.max(0, Math.min(inputAmount, pending.total)));
+  if (effectiveAmount <= 0 || pending.total <= 0) {
+    return {
+      effectiveAmount: 0,
+      puhunan_amount: 0,
+      opex_amount: 0,
+      utang_amount: 0,
+      reserve_amount: 0,
+      goal_amount: 0,
+      salary_amount: 0,
+    };
+  }
+
+  let puhunan = 0;
+  let opex = 0;
+  let utang = 0;
+  let reserve = 0;
+  let goal = 0;
+  let salary = 0;
+
+  if (method === 'puhunan_first') {
+    puhunan = round2(Math.min(effectiveAmount, pending.puhunan));
+    const leftover = round2(effectiveAmount - puhunan);
+    const pendingProfitTotal = round2(
+      pending.opex + pending.utang + pending.reserve + pending.goal + pending.salary
+    );
+
+    if (leftover > 0 && pendingProfitTotal > 0) {
+      const ratio = leftover / pendingProfitTotal;
+      opex = round2(pending.opex * ratio);
+      utang = round2(pending.utang * ratio);
+      reserve = round2(pending.reserve * ratio);
+      goal = round2(pending.goal * ratio);
+      salary = round2(leftover - (opex + utang + reserve + goal));
+      if (salary < 0) salary = 0;
+    }
+  } else {
+    // Proportional split across all pending buckets
+    const ratio = effectiveAmount / pending.total;
+    puhunan = round2(pending.puhunan * ratio);
+    opex = round2(pending.opex * ratio);
+    utang = round2(pending.utang * ratio);
+    reserve = round2(pending.reserve * ratio);
+    goal = round2(pending.goal * ratio);
+    salary = round2(effectiveAmount - (puhunan + opex + utang + reserve + goal));
+    if (salary < 0) salary = 0;
+  }
+
+  return {
+    effectiveAmount,
+    puhunan_amount: puhunan,
+    opex_amount: opex,
+    utang_amount: utang,
+    reserve_amount: reserve,
+    goal_amount: goal,
+    salary_amount: salary,
+  };
+}
+
 export function computeDashboardSummary(data: LedgerData) {
-  const { settings, stocks, sales, utang, goalDeposits, opex, shifts, payouts } = data;
+  const {
+    settings,
+    stocks,
+    sales,
+    utang,
+    goalDeposits,
+    opex,
+    shifts,
+    payouts,
+    distributions = [],
+  } = data;
   const stockSummary = computeStockSummary(stocks, sales, settings.watch_cost);
 
   let totalQty = 0;
@@ -237,6 +336,40 @@ export function computeDashboardSummary(data: LedgerData) {
   const partner1Available = totalPartner1Accrued - partner1PaidOut;
   const partner2Available = totalPartner2Accrued - partner2PaidOut;
 
+  // Cash Distributions (Already Deposited / Remitted vs Pending to Distribute)
+  const puhunanDistributed = distributions.reduce((sum, d) => sum + d.puhunan_amount, 0);
+  const opexDistributed = distributions.reduce((sum, d) => sum + d.opex_amount, 0);
+  const utangDistributed = distributions.reduce((sum, d) => sum + d.utang_amount, 0);
+  const reserveDistributed = distributions.reduce((sum, d) => sum + d.reserve_amount, 0);
+  const goalDistributed = distributions.reduce((sum, d) => sum + d.goal_amount, 0);
+  const salaryDistributed = distributions.reduce((sum, d) => sum + d.salary_amount, 0);
+  const totalDistributed = distributions.reduce((sum, d) => sum + d.amount, 0);
+
+  const pendingPuhunan = round2(Math.max(0, acct1Puhunan - puhunanDistributed));
+  const pendingOpex = round2(Math.max(0, totalOpexFunded - opexDistributed));
+  const pendingUtang = round2(Math.max(0, totalUtangFunded - utangDistributed));
+  const pendingReserve = round2(Math.max(0, acct3Reserve - reserveDistributed));
+  const pendingGoal = round2(Math.max(0, goalFundedFromSales - goalDistributed));
+  const pendingSalary = round2(
+    Math.max(0, totalPartner1Accrued + totalPartner2Accrued - salaryDistributed)
+  );
+  const pendingAcct3 = round2(pendingUtang + pendingReserve + pendingGoal);
+  const totalPendingToDistribute = round2(
+    pendingPuhunan + pendingOpex + pendingAcct3 + pendingSalary
+  );
+
+  const pendingBuckets: PendingBuckets = {
+    puhunan: pendingPuhunan,
+    opex: pendingOpex,
+    utang: pendingUtang,
+    reserve: pendingReserve,
+    goal: pendingGoal,
+    salary: pendingSalary,
+    total: totalPendingToDistribute,
+  };
+
+  const acct3Deposited = round2(utangDistributed + reserveDistributed + goalDistributed);
+
   return {
     stockSummary,
     totalQty,
@@ -274,6 +407,24 @@ export function computeDashboardSummary(data: LedgerData) {
     totalLiveSellerPay,
     pendingLiveSellerPay,
     totalLiveSellerProfit,
+    // Pending vs Deposited tracking
+    puhunanDistributed,
+    opexDistributed,
+    utangDistributed,
+    reserveDistributed,
+    goalDistributed,
+    salaryDistributed,
+    acct3Deposited,
+    totalDistributed,
+    pendingPuhunan,
+    pendingOpex,
+    pendingUtang,
+    pendingReserve,
+    pendingGoal,
+    pendingAcct3,
+    pendingSalary,
+    totalPendingToDistribute,
+    pendingBuckets,
   };
 }
 
