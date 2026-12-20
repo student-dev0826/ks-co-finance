@@ -64,6 +64,8 @@ export function StocksView({
       setQty('');
       setTotalCost('');
       setNotes('');
+    } catch {
+      // Error banner is displayed by FinanceApp; keep form values so user doesn't retype
     } finally {
       setSavingStock(false);
     }
@@ -206,8 +208,8 @@ export function StocksView({
               <input
                 id="st-total"
                 type="number"
-                min="1"
-                step="0.01"
+                min="0.01"
+                step="any"
                 required
                 value={totalCost}
                 onChange={(e) => setTotalCost(e.target.value)}

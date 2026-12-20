@@ -80,16 +80,34 @@ export function FinanceApp() {
   const [tab, setTab] = useState<NavTab>('overview');
   const [data, setData] = useState<LedgerData | null>(null);
   const [toast, setToast] = useState<string>('');
+  const [errorMsg, setErrorMsg] = useState<string>('');
 
   const showToast = useCallback((msg: string) => {
+    setErrorMsg('');
     setToast(msg);
-    setTimeout(() => setToast((cur) => (cur === msg ? '' : cur)), 3000);
+    setTimeout(() => setToast((cur) => (cur === msg ? '' : cur)), 3200);
   }, []);
 
   const refresh = useCallback(async () => {
     const ledger = await loadLedger();
     setData(ledger);
   }, []);
+
+  const runAction = useCallback(
+    async (fn: () => Promise<unknown>, successMsg: string) => {
+      setErrorMsg('');
+      try {
+        await fn();
+        await refresh();
+        showToast(successMsg);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        setErrorMsg(message);
+        throw err;
+      }
+    },
+    [refresh, showToast]
+  );
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -252,24 +270,42 @@ export function FinanceApp() {
 
       {/* Main Content */}
       <main className="flex-1 w-full max-w-[1060px] mx-auto px-4 sm:px-6 py-7 sm:py-9">
+        {errorMsg && (
+          <div
+            role="alert"
+            className="mb-6 bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] px-4 py-3 rounded-xl flex items-start justify-between gap-3 text-sm"
+          >
+            <div>
+              <strong className="font-semibold block">Hindi ma-save sa database:</strong>
+              <span className="text-xs break-all">{errorMsg}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setErrorMsg('')}
+              className="text-xs font-semibold underline shrink-0"
+            >
+              Close
+            </button>
+          </div>
+        )}
         {tab === 'overview' && (
           <OverviewView
             data={data}
             onNavigate={setTab}
             onReleasePayday={async (p1, p2, date, notes) => {
-              await addSalaryPayout({
-                payout_date: date,
-                partner_1_amount: p1,
-                partner_2_amount: p2,
-                notes,
-              });
-              await refresh();
-              showToast('Kinsenas salary released!');
+              await runAction(
+                () =>
+                  addSalaryPayout({
+                    payout_date: date,
+                    partner_1_amount: p1,
+                    partner_2_amount: p2,
+                    notes,
+                  }),
+                'Kinsenas salary released!'
+              );
             }}
             onSaveBankGuide={async (updated: BusinessSettings) => {
-              await saveSettings(updated);
-              await refresh();
-              showToast('Bank guide & notepad saved!');
+              await runAction(() => saveSettings(updated), 'Bank guide & notepad saved!');
             }}
           />
         )}
@@ -281,24 +317,19 @@ export function FinanceApp() {
             currentAvgCost={stockSummary.currentAvgCost}
             remainingStock={stockSummary.remainingQty}
             onAddSale={async (sale: Omit<DailySale, 'id'>) => {
-              await addSale(sale);
-              await refresh();
-              showToast('Sale saved with locked capital!');
+              await runAction(() => addSale(sale), 'Sale saved with locked capital!');
             }}
             onUpdateSaleDate={async (id, newDate) => {
-              await updateSaleDate(id, newDate);
-              await refresh();
-              showToast(`Moved entry to ${newDate}.`);
+              await runAction(() => updateSaleDate(id, newDate), `Moved entry to ${newDate}.`);
             }}
             onToggleTransferred={async (id, transferred) => {
-              await toggleSaleTransferred(id, transferred);
-              await refresh();
-              showToast(transferred ? 'Marked as transferred.' : 'Marked as pending.');
+              await runAction(
+                () => toggleSaleTransferred(id, transferred),
+                transferred ? 'Marked as transferred.' : 'Marked as pending.'
+              );
             }}
             onDeleteSale={async (id) => {
-              await deleteSale(id);
-              await refresh();
-              showToast('Sale deleted.');
+              await runAction(() => deleteSale(id), 'Sale deleted.');
             }}
           />
         )}
@@ -307,24 +338,19 @@ export function FinanceApp() {
           <StocksView
             data={data}
             onAddStock={async (entry: Omit<StockBatch, 'id'>) => {
-              await addStockBatch(entry);
-              await refresh();
-              showToast('Stock batch added! New avg cost ready for future sales.');
+              await runAction(
+                () => addStockBatch(entry),
+                'Stock batch added! New avg cost ready for future sales.'
+              );
             }}
             onDeleteStock={async (id) => {
-              await deleteStockBatch(id);
-              await refresh();
-              showToast('Stock batch deleted.');
+              await runAction(() => deleteStockBatch(id), 'Stock batch deleted.');
             }}
             onAddAudit={async (entry: Omit<InventoryAudit, 'id'>) => {
-              await addAudit(entry);
-              await refresh();
-              showToast('Sunday stock count saved!');
+              await runAction(() => addAudit(entry), 'Sunday stock count saved!');
             }}
             onDeleteAudit={async (id) => {
-              await deleteAudit(id);
-              await refresh();
-              showToast('Audit deleted.');
+              await runAction(() => deleteAudit(id), 'Audit deleted.');
             }}
           />
         )}
@@ -333,14 +359,10 @@ export function FinanceApp() {
           <UtangView
             data={data}
             onAddUtang={async (entry: Omit<UtangEntry, 'id'>) => {
-              await addUtang(entry);
-              await refresh();
-              showToast('Utang entry saved!');
+              await runAction(() => addUtang(entry), 'Utang entry saved!');
             }}
             onDeleteUtang={async (id) => {
-              await deleteUtang(id);
-              await refresh();
-              showToast('Entry deleted.');
+              await runAction(() => deleteUtang(id), 'Entry deleted.');
             }}
           />
         )}
@@ -349,14 +371,10 @@ export function FinanceApp() {
           <GoalView
             data={data}
             onAddDeposit={async (entry: Omit<GoalDeposit, 'id'>) => {
-              await addGoalDeposit(entry);
-              await refresh();
-              showToast('Extra deposit added to goal!');
+              await runAction(() => addGoalDeposit(entry), 'Extra deposit added to goal!');
             }}
             onDeleteDeposit={async (id) => {
-              await deleteGoalDeposit(id);
-              await refresh();
-              showToast('Deposit deleted.');
+              await runAction(() => deleteGoalDeposit(id), 'Deposit deleted.');
             }}
           />
         )}
@@ -365,14 +383,10 @@ export function FinanceApp() {
           <OpexView
             data={data}
             onAddOpex={async (entry: Omit<OpexExpense, 'id'>) => {
-              await addOpex(entry);
-              await refresh();
-              showToast('OPEX expense added!');
+              await runAction(() => addOpex(entry), 'OPEX expense added!');
             }}
             onDeleteOpex={async (id) => {
-              await deleteOpex(id);
-              await refresh();
-              showToast('Expense deleted.');
+              await runAction(() => deleteOpex(id), 'Expense deleted.');
             }}
           />
         )}
@@ -381,19 +395,16 @@ export function FinanceApp() {
           <LiveSellerView
             data={data}
             onAddShift={async (entry: Omit<LiveSellerShift, 'id'>) => {
-              await addShift(entry);
-              await refresh();
-              showToast('Live shift logged!');
+              await runAction(() => addShift(entry), 'Live shift logged!');
             }}
             onTogglePaid={async (id, status) => {
-              await toggleShiftPaid(id, status);
-              await refresh();
-              showToast(status === 'paid' ? 'Marked as paid.' : 'Marked as unpaid.');
+              await runAction(
+                () => toggleShiftPaid(id, status),
+                status === 'paid' ? 'Marked as paid.' : 'Marked as unpaid.'
+              );
             }}
             onDeleteShift={async (id) => {
-              await deleteShift(id);
-              await refresh();
-              showToast('Shift deleted.');
+              await runAction(() => deleteShift(id), 'Shift deleted.');
             }}
           />
         )}
@@ -402,9 +413,7 @@ export function FinanceApp() {
           <SettingsView
             settings={data.settings}
             onSaveSettings={async (s: BusinessSettings) => {
-              await saveSettings(s);
-              await refresh();
-              showToast('Settings saved!');
+              await runAction(() => saveSettings(s), 'Settings saved!');
             }}
             onResetLocal={(empty) => {
               const fresh = resetLocalDemo(empty);
