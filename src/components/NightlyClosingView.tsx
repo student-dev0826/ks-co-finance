@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -145,6 +145,7 @@ export function NightlyClosingView({
   const [saleType, setSaleType] = useState<SaleType>('online');
 
   // Form Inputs
+  const qtyInputRef = useRef<HTMLInputElement>(null);
   const [quantity, setQuantity] = useState('');
   const [totalPrice, setTotalPrice] = useState('');
   const [whatYouEarned, setWhatYouEarned] = useState('');
@@ -322,6 +323,9 @@ export function NightlyClosingView({
       setDrafts((prev) => [...prev, payload]);
     }
     resetForm();
+    requestAnimationFrame(() => {
+      qtyInputRef.current?.focus();
+    });
   }
 
   function handleStartEditDraft(item: DraftSaleItem) {
@@ -635,6 +639,7 @@ export function NightlyClosingView({
                     Quantity (pcs)
                   </label>
                   <input
+                    ref={qtyInputRef}
                     id="s-qty"
                     type="number"
                     min="1"
@@ -693,6 +698,7 @@ export function NightlyClosingView({
                     Quantity (pcs)
                   </label>
                   <input
+                    ref={qtyInputRef}
                     id="ws-qty"
                     type="number"
                     min="1"
